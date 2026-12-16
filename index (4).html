@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CineMovies</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ===== 1. THEME COLORS (change these to restyle the whole site) ===== */
+:root {
+  --bg: #0b0b0d;          /* page background */
+  --surface: #17171b;     /* cards, modal */
+  --surface-2: #222228;   /* inputs, hover */
+  --text: #f2f2f2;
+  --muted: #9a9aa5;
+  --accent: #e50914;      /* main accent (red). Try gold: #f5b301 */
+  --gold: #f5b301;        /* star ratings */
+  --radius: 12px;
+}
+
+/* ===== 2. BASE ===== */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { background: var(--bg); color: var(--text); font-family: 'Poppins', sans-serif; line-height: 1.6; }
+img { display: block; max-width: 100%; }
+a { color: inherit; text-decoration: none; }
+button { font-family: inherit; cursor: pointer; border: none; }
+h1, h2, h3 { font-family: 'Bebas Neue', sans-serif; letter-spacing: 1px; font-weight: 400; }
+section { padding: 60px 5%; }
+.section-title { font-size: 2.2rem; margin-bottom: 24px; border-left: 4px solid var(--accent); padding-left: 14px; }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+/* ===== 3. BUTTONS ===== */
+.btn { padding: 12px 28px; border-radius: 8px; font-weight: 500; font-size: .95rem; transition: transform .2s, background .2s; }
+.btn:hover { transform: translateY(-2px); }
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-primary:hover { background: #ff1f2b; }
+.btn-ghost { background: rgba(255,255,255,.12); color: #fff; backdrop-filter: blur(4px); }
+.btn-ghost:hover { background: rgba(255,255,255,.22); }
+
+/* ===== 4. NAVBAR ===== */
+nav { position: fixed; top: 0; left: 0; right: 0; z-index: 50; display: flex; align-items: center; justify-content: space-between;
+  gap: 20px; padding: 14px 5%; background: linear-gradient(#000c, transparent); transition: background .3s; }
+nav.scrolled { background: #0b0b0df2; box-shadow: 0 2px 20px #000a; }
+.logo { font-family: 'Bebas Neue'; font-size: 2rem; letter-spacing: 2px; color: var(--accent); }
+.logo span { color: var(--text); }
+.nav-links { display: flex; gap: 26px; list-style: none; }
+.nav-links a { font-size: .9rem; color: var(--muted); transition: color .2s; }
+.nav-links a:hover { color: var(--text); }
+.search-box input { background: var(--surface-2); border: 1px solid transparent; color: var(--text); padding: 9px 16px;
+  border-radius: 30px; width: 200px; font-family: inherit; transition: width .3s, border-color .3s; }
+.search-box input:focus { width: 260px; border-color: var(--accent); outline: none; }
+.hamburger { display: none; background: none; color: var(--text); font-size: 1.8rem; }
+
+/* ===== 5. HERO ===== */
+.hero { min-height: 90vh; display: flex; align-items: center; padding: 100px 5% 60px; background-size: cover; background-position: center; position: relative; }
+.hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, var(--bg) 10%, #0b0b0d66 70%), linear-gradient(0deg, var(--bg), transparent 40%); }
+.hero-content { position: relative; z-index: 1; max-width: 560px; animation: rise .9s ease both; }
+.hero h1 { font-size: clamp(3rem, 8vw, 5.5rem); line-height: 1; margin-bottom: 14px; }
+.hero-meta { color: var(--gold); margin-bottom: 14px; font-weight: 500; }
+.hero p { color: #d0d0d6; margin-bottom: 26px; }
+.hero-btns { display: flex; gap: 12px; flex-wrap: wrap; }
+@keyframes rise { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: none; } }
+
+/* ===== 6. MOVIE CARDS ===== */
+.card { background: var(--surface); border-radius: var(--radius); overflow: hidden; cursor: pointer; transition: transform .3s, box-shadow .3s; }
+.card:hover { transform: translateY(-8px) scale(1.02); box-shadow: 0 14px 30px #000a, 0 0 0 1px var(--accent); }
+.card img { width: 100%; aspect-ratio: 2/3; object-fit: cover; background: var(--surface-2); }
+.card-info { padding: 12px 14px 16px; }
+.card-info h3 { font-size: 1.3rem; line-height: 1.2; }
+.card-row { display: flex; justify-content: space-between; align-items: center; color: var(--muted); font-size: .85rem; margin-top: 6px; }
+.rating { color: var(--gold); font-weight: 500; }
+.tag { display: inline-block; margin-top: 8px; padding: 2px 10px; font-size: .72rem; border-radius: 20px; background: #e5091422; color: #ff6b73; }
+
+/* Trending row: horizontal scroll */
+.row { display: flex; gap: 18px; overflow-x: auto; padding-bottom: 14px; scroll-snap-type: x mandatory; }
+.row .card { flex: 0 0 170px; scroll-snap-align: start; }
+.row::-webkit-scrollbar { height: 6px; }
+.row::-webkit-scrollbar-thumb { background: var(--accent); border-radius: 6px; }
+
+/* Movies grid */
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 22px; }
+.no-results { color: var(--muted); grid-column: 1 / -1; text-align: center; padding: 40px 0; }
+
+/* Genre filter buttons */
+.filters { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 26px; }
+.filter-btn { padding: 8px 20px; border-radius: 30px; background: var(--surface-2); color: var(--muted); font-size: .85rem; transition: all .2s; }
+.filter-btn:hover { color: var(--text); }
+.filter-btn.active { background: var(--accent); color: #fff; }
+
+/* ===== 7. TOP RATED LIST ===== */
+.top-list { display: grid; gap: 14px; counter-reset: rank; }
+.top-item { display: flex; align-items: center; gap: 18px; background: var(--surface); padding: 12px 18px; border-radius: var(--radius);
+  cursor: pointer; transition: background .2s, transform .2s; border-left: 3px solid transparent; }
+.top-item:hover { background: var(--surface-2); transform: translateX(6px); border-left-color: var(--gold); }
+.top-item::before { counter-increment: rank; content: counter(rank); font-family: 'Bebas Neue'; font-size: 2.4rem; color: var(--gold); width: 36px; }
+.top-item img { width: 56px; height: 80px; object-fit: cover; border-radius: 6px; }
+.top-item h3 { font-size: 1.4rem; }
+.top-item small { color: var(--muted); }
+.top-item .rating { margin-left: auto; font-size: 1.1rem; }
+
+/* ===== 8. MODAL ===== */
+.overlay { position: fixed; inset: 0; z-index: 100; background: #000c; display: flex; align-items: center; justify-content: center;
+  padding: 20px; opacity: 0; visibility: hidden; transition: opacity .3s, visibility .3s; }
+.overlay.open { opacity: 1; visibility: visible; }
+.modal { background: var(--surface); border-radius: 16px; max-width: 820px; width: 100%; max-height: 90vh; overflow-y: auto; display: flex; position: relative;
+  transform: translateY(40px) scale(.95); transition: transform .35s cubic-bezier(.2,.9,.3,1.2); }
+.overlay.open .modal { transform: none; }
+.modal img { width: 280px; object-fit: cover; flex-shrink: 0; }
+.modal-body { padding: 30px; }
+.modal-body h2 { font-size: 2.6rem; line-height: 1.05; margin-bottom: 8px; }
+.modal-body p { color: #c8c8d0; margin: 12px 0; font-size: .95rem; }
+.modal-body b { color: var(--text); }
+.close { position: absolute; top: 10px; right: 14px; background: #0008; color: #fff; width: 36px; height: 36px; border-radius: 50%; font-size: 1.3rem; z-index: 2; }
+.close:hover { background: var(--accent); }
+.modal-btns { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 20px; }
+.btn.added { background: #1f8f4e; color: #fff; }
+
+/* ===== 9. NEWSLETTER & FOOTER ===== */
+.newsletter { text-align: center; background: linear-gradient(135deg, #1a0507, var(--surface)); border-radius: 20px; margin: 0 5%; padding: 50px 20px; }
+.newsletter h2 { font-size: 2.4rem; }
+.newsletter p { color: var(--muted); margin-bottom: 22px; }
+.newsletter form { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+.newsletter input { padding: 12px 20px; border-radius: 8px; border: 1px solid #333; background: var(--bg); color: var(--text); width: min(340px, 100%); font-family: inherit; }
+.newsletter input:focus { outline: none; border-color: var(--accent); }
+#newsMsg { margin-top: 14px; color: var(--gold); min-height: 1.5em; }
+
+footer { margin-top: 60px; padding: 40px 5% 24px; background: #060607; text-align: center; }
+.socials { display: flex; justify-content: center; gap: 14px; margin: 18px 0; }
+.socials a { width: 42px; height: 42px; border-radius: 50%; background: var(--surface-2); display: grid; place-items: center; transition: background .2s, transform .2s; }
+.socials a:hover { background: var(--accent); transform: translateY(-3px); }
+.socials svg { width: 18px; height: 18px; fill: currentColor; }
+.footer-links { display: flex; justify-content: center; gap: 22px; flex-wrap: wrap; color: var(--muted); font-size: .9rem; }
+.footer-links a:hover { color: var(--text); }
+.copy { color: var(--muted); font-size: .8rem; margin-top: 20px; }
+
+/* ===== 10. RESPONSIVE ===== */
+@media (max-width: 860px) {
+  .hamburger { display: block; order: 3; }
+  .search-box { margin-left: auto; }
+  .search-box input, .search-box input:focus { width: 140px; }
+  .nav-links { position: absolute; top: 100%; left: 0; right: 0; flex-direction: column; background: #0b0b0df8; padding: 0 5%; gap: 0;
+    max-height: 0; overflow: hidden; transition: max-height .35s, padding .35s; }
+  .nav-links.open { max-height: 320px; padding: 10px 5% 20px; }
+  .nav-links a { display: block; padding: 10px 0; }
+  .modal { flex-direction: column; }
+  .modal img { width: 100%; height: 260px; }
+  .modal-body { padding: 22px; }
+}
+@media (max-width: 480px) {
+  section { padding: 44px 5%; }
+  .grid { grid-template-columns: repeat(2, 1fr); gap: 14px; }
+  .row .card { flex-basis: 140px; }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* ===== EXTRA: download / whatsapp / player / admin ===== */
+[hidden] { display: none !important; }
+a.btn { display: inline-block; text-align: center; }
+.btn-wa { background: #25D366; color: #fff; } .btn-wa:hover { background: #2fe373; }
+.btn-dl { background: #2563eb; color: #fff; } .btn-dl:hover { background: #3b7bff; }
+.btn-sm { padding: 6px 14px; font-size: .8rem; }
+.wa-float { position: fixed; right: 18px; bottom: 18px; z-index: 60; width: 56px; height: 56px; border-radius: 50%; background: #25D366;
+  display: grid; place-items: center; box-shadow: 0 6px 20px #000a; transition: transform .2s; }
+.wa-float:hover { transform: scale(1.1); } .wa-float svg { width: 30px; height: 30px; fill: #fff; }
+.overlay.top { z-index: 110; }
+.player { max-width: 960px; flex-direction: column; overflow: hidden; }
+.player h3 { padding: 14px 56px 14px 20px; font-size: 1.5rem; }
+.player-box { aspect-ratio: 16/9; width: 100%; background: #000; }
+.player-box iframe, .player-box video { width: 100%; height: 100%; border: 0; }
+.admin { flex-direction: column; max-width: 900px; }
+.admin .modal-body { width: 100%; }
+.admin h3 { font-size: 1.6rem; margin: 22px 0 10px; }
+.admin input:not([type=checkbox]), .admin textarea { background: var(--surface-2); border: 1px solid #333; color: var(--text);
+  padding: 10px 12px; border-radius: 8px; font-family: inherit; width: 100%; }
+.fgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.fgrid .full { grid-column: 1 / -1; }
+.fgrid label { color: var(--muted); font-size: .9rem; }
+.admin-row { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid #2a2a30; }
+.admin-row span { flex: 1; }
+@media (max-width: 600px) { .fgrid { grid-template-columns: 1fr; } }
+.card { position: relative; }
+.rm, .ed { display: none; position: absolute; top: 8px; z-index: 3; border-radius: 6px; padding: 4px 10px; font-size: .8rem; color: #fff; }
+.rm { right: 8px; background: #c4121b; } .ed { left: 8px; background: #2563eb; }
+.admin-on .rm, .admin-on .ed { display: block; }
+.dl { display: inline-block; margin: 8px 0 0 6px; padding: 2px 10px; font-size: .72rem; border-radius: 20px; background: #2563eb; color: #fff; }
+</style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav id="navbar">
+  <a href="#home" class="logo">CINE<span>MOVIES</span></a>
+  <ul class="nav-links" id="navLinks">
+    <li><a href="#home">Home</a></li>
+    <li><a href="#movies">Movies</a></li>
+    <li><a href="#genres">Genres</a></li>
+    <li><a href="#top">Top Rated</a></li>
+    <li><a href="#contact">Contact</a></li>
+    <li><a href="#" id="navAdmin">Admin</a></li>
+  </ul>
+  <div class="search-box"><input type="search" id="search" placeholder="Search movies..." aria-label="Search movies"></div>
+  <button class="hamburger" id="hamburger" aria-label="Toggle menu">&#9776;</button>
+</nav>
+
+<!-- HERO (filled by JavaScript from the first featured movie) -->
+<header class="hero" id="home">
+  <div class="hero-content">
+    <div class="hero-meta" id="heroMeta"></div>
+    <h1 id="heroTitle"></h1>
+    <p id="heroDesc"></p>
+    <div class="hero-btns">
+      <button class="btn btn-primary" id="heroTrailer">&#9654; Watch Trailer</button>
+      <button class="btn btn-ghost" id="heroInfo">More Info</button>
+    </div>
+  </div>
+</header>
+
+<!-- TRENDING -->
+<section id="trending">
+  <h2 class="section-title">Trending Now</h2>
+  <button class="btn btn-primary btn-sm" id="addMovieBtn" hidden style="margin:-8px 0 16px">+ Add Movie</button>
+  <div class="row" id="trendingRow"></div>
+</section>
+
+<!-- MOVIES + GENRE FILTER -->
+<section id="movies">
+  <h2 class="section-title">Movies</h2>
+  <div class="filters" id="genres"></div>
+  <div class="grid" id="movieGrid"></div>
+</section>
+
+<!-- TOP RATED -->
+<section id="top">
+  <h2 class="section-title">Top Rated</h2>
+  <div class="top-list" id="topList"></div>
+</section>
+
+<!-- NEWSLETTER -->
+<section class="newsletter" id="contact">
+  <h2>Never miss a premiere</h2>
+  <p>Get new releases and weekly picks in your inbox.</p>
+  <form id="newsForm">
+    <input type="email" id="newsEmail" placeholder="you@example.com" required aria-label="Email address">
+    <button class="btn btn-primary" type="submit">Subscribe</button>
+  </form>
+  <div id="newsMsg" role="status"></div>
+  <p style="margin-top:24px"><a class="btn btn-wa" href="https://wa.me/94742373883" target="_blank" rel="noopener">Contact us on WhatsApp: +94 74 237 3883</a></p>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <a href="#home" class="logo">CINE<span>MOVIES</span></a>
+  <div class="socials">
+    <a href="#" aria-label="Facebook"><svg viewBox="0 0 24 24"><path d="M13.5 22v-8h2.7l.4-3.2h-3.1V8.8c0-.9.3-1.5 1.6-1.5h1.7V4.4c-.3 0-1.3-.1-2.4-.1-2.4 0-4 1.5-4 4.1v2.4H7.7V14h2.7v8z"/></svg></a>
+    <a href="#" aria-label="X"><svg viewBox="0 0 24 24"><path d="M17.8 3h3.1l-6.8 7.8L22 21h-6.2l-4.9-6.4L5.3 21H2.2l7.3-8.3L2 3h6.4l4.4 5.8zm-1.1 16.2h1.7L7.4 4.7H5.6z"/></svg></a>
+    <a href="#" aria-label="Instagram"><svg viewBox="0 0 24 24"><path d="M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4m0 2a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm5 2.5a4.500 4.500 0 1 1 0 9 4.500 4.500 0 0 1 0-9m0 2a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5m5.200-3.200a1.100 1.100 0 1 1 0 2.200 1.100 1.100 0 0 1 0-2.200"/></svg></a>
+    <a href="#" aria-label="YouTube"><svg viewBox="0 0 24 24"><path d="M21.6 7.2a2.5 2.5 0 0 0-1.8-1.8C18.200 5 12 5 12 5s-6.200 0-7.800.4A2.500 2.500 0 0 0 2.400 7.200C2 8.800 2 12 2 12s0 3.200.4 4.800a2.500 2.500 0 0 0 1.800 1.800C5.800 19 12 19 12 19s6.200 0 7.800-.4a2.500 2.500 0 0 0 1.800-1.800c.4-1.600.4-4.800.4-4.800s0-3.200-.4-4.800M10 15V9l5.200 3z"/></svg></a>
+  </div>
+  <div class="footer-links">
+    <a href="#home">Home</a><a href="#movies">Movies</a><a href="#top">Top Rated</a><a href="#contact">Newsletter</a><a href="#">Privacy</a><a href="#">Terms</a><a href="#" id="adminLink">Admin</a>
+  </div>
+  <p class="copy">&copy; 2026 CineMovies</p>
+</footer>
+
+<!-- MOVIE DETAILS MODAL -->
+<div class="overlay" id="overlay" aria-hidden="true">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+    <button class="close" id="closeModal" aria-label="Close">&times;</button>
+    <img id="mPoster" src="" alt="">
+    <div class="modal-body">
+      <h2 id="mTitle"></h2>
+      <div class="card-row"><span id="mMeta"></span><span class="rating" id="mRating"></span></div>
+      <p id="mDesc"></p>
+      <p><b>Cast:</b> <span id="mCast"></span></p>
+      <div class="modal-btns">
+        <button class="btn btn-primary" id="mTrailer">&#9654; Watch Trailer</button>
+        <button class="btn btn-ghost" id="mWatchlist">+ Add to Watchlist</button>
+        <button class="btn btn-primary" id="mWatch">&#9654; Watch Online</button>
+        <a class="btn btn-dl" id="mDownload" target="_blank" rel="noopener">&#11015; Download</a>
+        <a class="btn btn-wa" id="mWhatsapp" target="_blank" rel="noopener">WhatsApp</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<a class="wa-float" href="https://wa.me/94742373883" target="_blank" rel="noopener" aria-label="Chat on WhatsApp"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0-8.600 15L2 22l5.200-1.400A10 10 0 1 0 12 2m5.200 14c-.2.600-1.200 1.200-1.700 1.200-.4.100-1 .1-1.600-.1-.4-.1-.9-.3-1.500-.6-2.700-1.200-4.400-3.900-4.500-4.100-.1-.2-1.100-1.400-1.100-2.700s.7-1.900.9-2.200c.2-.2.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 1.900c.1.200.1.300 0 .5l-.3.400-.4.400c-.1.100-.3.300-.1.500.1.200.6 1 1.400 1.600 1 .9 1.800 1.100 2 1.300.2.100.4.100.5-.1l.7-.9c.2-.2.4-.2.6-.1l1.800.9c.2.100.4.200.4.300.1.100.1.600-.1 1.200"/></svg></a>
+
+<!-- ONLINE PLAYER -->
+<div class="overlay top" id="playerOverlay" aria-hidden="true">
+  <div class="modal player" role="dialog" aria-modal="true">
+    <button class="close" id="closePlayer" aria-label="Close">&times;</button>
+    <h3 id="playerTitle"></h3>
+    <div class="player-box" id="playerBox"></div>
+  </div>
+</div>
+
+<!-- ADMIN PANEL -->
+<div class="overlay" id="adminOverlay" aria-hidden="true">
+  <div class="modal admin" role="dialog" aria-modal="true">
+    <button class="close" id="closeAdmin" aria-label="Close">&times;</button>
+    <div class="modal-body">
+      <div id="adminLogin">
+        <h2>Admin Login</h2>
+        <div class="fgrid"><input type="password" id="pin" placeholder="PIN"><button class="btn btn-primary" id="pinBtn" type="button">Login</button></div>
+        <p id="pinMsg" style="color:var(--gold)"></p>
+      </div>
+      <div id="adminMain" hidden>
+        <h2 id="formTitle">Add Movie</h2>
+        <form id="movieForm" class="fgrid">
+          <input id="fTitle" placeholder="Title" required>
+          <input id="fYear" type="number" placeholder="Year" required>
+          <input id="fGenre" list="genreOpts" placeholder="Genre" required><datalist id="genreOpts"></datalist>
+          <input id="fRating" type="number" step="0.1" min="0" max="10" placeholder="Rating (0-10)">
+          <input id="fPoster" class="full" placeholder="Poster image URL">
+          <textarea id="fDesc" class="full" rows="2" placeholder="Description"></textarea>
+          <input id="fCast" class="full" placeholder="Cast (comma separated)">
+          <input id="fDownload" class="full" placeholder="Download URL">
+          <input id="fWatch" class="full" placeholder="Online player URL (CS player link / embed link / .mp4)">
+          <label><input type="checkbox" id="fTrending"> Show in Trending</label>
+          <label><input type="checkbox" id="fHero"> Show in top banner</label>
+          <div class="full modal-btns" style="margin-top:0">
+            <button class="btn btn-primary" type="submit" id="fSave">Add Movie</button>
+            <button class="btn btn-ghost" type="button" id="fCancel">Clear</button>
+          </div>
+        </form>
+        <h3>Your Movies</h3>
+        <div id="adminList"></div>
+        <h3>Backup</h3>
+        <textarea id="backup" rows="3" placeholder="Export gives JSON here. Paste JSON and press Import to restore."></textarea>
+        <div class="modal-btns">
+          <button class="btn btn-ghost btn-sm" id="bExport" type="button">Export (copy)</button>
+          <button class="btn btn-ghost btn-sm" id="bImport" type="button">Import</button>
+          <button class="btn btn-ghost btn-sm" id="bReset" type="button">Reset to default</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ===== 1. MOVIE DATA =====
+   Add, remove or edit movies here. Each movie needs all of these fields.
+   Posters use picsum.photos placeholders: the word after /seed/ picks the image. */
+const poster = (seed, w = 400, h = 600) => `https://picsum.photos/seed/${seed}/${w}/${h}`;
+
+const defaultMovies = [
+  { id: 1,  title: "Neon Horizon",     year: 2025, genre: "Sci-Fi",  rating: 8.7, poster: poster("neon"),    description: "In a flooded megacity, a courier discovers a signal that could rewrite humanity's memory.", cast: ["Ava Renner", "Kai Mori", "Leo Park"] },
+  { id: 2,  title: "The Last Heist",   year: 2024, genre: "Action",  rating: 8.1, poster: poster("heist"),   description: "A retired thief is pulled back for one final job on a moving armored train.", cast: ["Marcus Cole", "Rina Das", "Tom Hale"] },
+  { id: 3,  title: "Midnight Manor",   year: 2023, genre: "Horror",  rating: 7.4, poster: poster("manor"),   description: "Four friends renovate an old estate and learn why nobody stayed past midnight.", cast: ["Ella Voss", "Jack Rowe", "Nina Bell"] },
+  { id: 4,  title: "Love in Lisbon",   year: 2025, genre: "Romance", rating: 7.8, poster: poster("lisbon"),  description: "Two strangers swap apartments for a week and find each other's lives in the details.", cast: ["Sofia Alves", "Daniel Reis", "Marta Cruz"] },
+  { id: 5,  title: "Laugh Track",      year: 2024, genre: "Comedy",  rating: 7.2, poster: poster("laugh"),   description: "A washed-up sitcom star gets one more shot at fame, live, with no script.", cast: ["Bobby Finch", "Tara Lin", "Greg Moss"] },
+  { id: 6,  title: "Quiet Rivers",     year: 2022, genre: "Drama",   rating: 8.9, poster: poster("rivers"),  description: "A widowed fisherman and his estranged daughter spend one season repairing a boat and a family.", cast: ["Henry Walsh", "Clara Wynn", "Omar Said"] },
+  { id: 7,  title: "Orbit Zero",       year: 2026, genre: "Sci-Fi",  rating: 8.4, poster: poster("orbit"),   description: "A stranded crew has 72 hours of oxygen and one shuttle that can only carry three.", cast: ["Nadia Frost", "Ben Okafor", "Yuki Tan"] },
+  { id: 8,  title: "Iron Fury",        year: 2026, genre: "Action",  rating: 7.6, poster: poster("fury"),    description: "A bodyguard races across Europe to deliver a witness to trial alive.", cast: ["Viktor Hale", "Mia Sato", "Carl Ng"] },
+  { id: 9,  title: "The Whisper",      year: 2025, genre: "Horror",  rating: 7.9, poster: poster("whisper"), description: "A sound engineer finds a voice in her recordings that knows her name.", cast: ["Iris Kane", "Paul Drew", "Lena Fox"] },
+  { id: 10, title: "Wedding Crashers Inc.", year: 2023, genre: "Comedy", rating: 6.9, poster: poster("wedding"), description: "Two best friends run a business attending weddings, until they crash the wrong one.", cast: ["Jess Mair", "Sam Ortiz", "Dee Bloom"] },
+  { id: 11, title: "Paper Moon Letters", year: 2024, genre: "Romance", rating: 8.0, poster: poster("moon"), description: "Decades of unsent letters turn up in an attic and lead one woman to her first love.", cast: ["Grace Holm", "Arthur Lowe", "Pia Kent"] },
+  { id: 12, title: "Ashes of Tomorrow", year: 2021, genre: "Drama",  rating: 9.1, poster: poster("ashes"),   description: "A teacher rebuilds her village school after a flood, one lesson at a time.", cast: ["Amara Okoye", "Raj Mehta", "Lucy Chen"] },
+  { id: 13, title: "Shadow Protocol",  year: 2025, genre: "Action",  rating: 8.3, poster: poster("shadow"),  description: "An agent erased from every database must prove she exists before dawn.", cast: ["Zara Quinn", "Ethan Cole", "Ivan Petrov"] },
+  { id: 14, title: "Star Drifters",    year: 2024, genre: "Sci-Fi",  rating: 7.7, poster: poster("stars"),   description: "A freight crew takes a shortcut through a nebula and meets something that wants to talk.", cast: ["Milo Grant", "Suri Patel", "Noah Reed"] }
+];
+
+/* ===== SETTINGS & SAVED DATA ===== */
+const WA = "94742373883";        // your WhatsApp number
+const ADMIN_PIN = "1234";        // change this PIN (not real security, just a simple lock)
+const STORE = "cinemovies_data";
+const PUBLISHED_MOVIES = null;   // paste exported JSON here so ALL visitors see your edits
+let movies = null;
+try { movies = JSON.parse(localStorage.getItem(STORE)); } catch (e) {}
+if (!Array.isArray(movies)) {
+  const newest = [...defaultMovies].sort((a, b) => b.year - a.year).slice(0, 8).map(m => m.id);
+  movies = Array.isArray(PUBLISHED_MOVIES) ? PUBLISHED_MOVIES :
+    defaultMovies.map((m, i) => ({ ...m, trending: newest.includes(m.id), hero: i === 0, download: "", watch: "" }));
+}
+function save() { try { localStorage.setItem(STORE, JSON.stringify(movies)); } catch (e) {} }
+const genreList = () => ["All", ...new Set(movies.map(m => m.genre))];
+
+/* ===== 2. APP STATE (in memory, resets on page refresh) ===== */
+let activeGenre = "All";
+let searchText = "";
+const watchlist = new Set();   // stores movie ids
+let currentMovie = null;       // movie shown in the modal
+
+/* Shortcut for document.getElementById */
+const $ = id => document.getElementById(id);
+
+/* ===== 3. HELPERS ===== */
+// Build the HTML for one movie card
+function cardHTML(m) {
+  return `
+    <article class="card" data-id="${m.id}" tabindex="0">
+      <button class="rm" data-rm="${m.id}">&times; Delete</button><button class="ed" data-ed="${m.id}">Edit</button>
+      <img src="${m.poster}" alt="${m.title} poster" loading="lazy">
+      <div class="card-info">
+        <h3>${m.title}</h3>
+        <div class="card-row"><span>${m.year}</span><span class="rating">&#9733; ${m.rating}</span></div>
+        <span class="tag">${m.genre}</span>${m.download ? `<a class="dl" href="${m.download}" target="_blank" rel="noopener">&#11015; Download</a>` : ""}
+      </div>
+    </article>`;
+}
+
+// Open a YouTube trailer search in a new tab
+function watchTrailer(m) {
+  window.open("https://www.youtube.com/results?search_query=" + encodeURIComponent(m.title + " " + m.year + " trailer"), "_blank");
+}
+
+/* ===== 4. RENDER FUNCTIONS ===== */
+function renderHero() {
+  const m = movies.find(x => x.hero) || movies[0]; // banner movie
+  if (!m) return;
+  document.querySelector(".hero").style.backgroundImage = `url(${poster("herobg", 1600, 900)})`;
+  $("heroMeta").textContent = `${m.genre}  |  ${m.year}  |  \u2605 ${m.rating}`;
+  $("heroTitle").textContent = m.title;
+  $("heroDesc").textContent = m.description;
+  $("heroTrailer").onclick = () => watchTrailer(m);
+  $("heroInfo").onclick = () => openModal(m);
+}
+
+function renderTrending() {
+  const trending = movies.filter(m => m.trending);
+  $("trendingRow").innerHTML = trending.length ? trending.map(cardHTML).join("") : `<p class="no-results">No trending movies yet.</p>`;
+}
+
+function renderFilters() {
+  $("genres").innerHTML = genreList().map(g =>
+    `<button class="filter-btn ${g === activeGenre ? "active" : ""}" data-genre="${g}">${g}</button>`).join("");
+}
+
+// Show movies that match BOTH the selected genre and the search text
+function renderGrid() {
+  const list = movies.filter(m =>
+    (activeGenre === "All" || m.genre === activeGenre) &&
+    m.title.toLowerCase().includes(searchText.toLowerCase()));
+  $("movieGrid").innerHTML = list.length
+    ? list.map(cardHTML).join("")
+    : `<p class="no-results">No movies match your search. Try a different title or genre.</p>`;
+}
+
+function renderTop() {
+  const top = [...movies].sort((a, b) => b.rating - a.rating).slice(0, 5);
+  $("topList").innerHTML = top.map(m => `
+    <div class="top-item" data-id="${m.id}" tabindex="0">
+      <img src="${m.poster}" alt="${m.title} poster" loading="lazy">
+      <div><h3>${m.title}</h3><small>${m.year} | ${m.genre}</small></div>
+      <span class="rating">&#9733; ${m.rating}</span>
+    </div>`).join("");
+}
+
+/* ===== 5. MODAL ===== */
+function updateWatchlistButton() {
+  const added = watchlist.has(currentMovie.id);
+  const btn = $("mWatchlist");
+  btn.textContent = added ? "\u2713 In Watchlist" : "+ Add to Watchlist";
+  btn.className = "btn " + (added ? "added" : "btn-ghost");
+}
+
+function openModal(m) {
+  currentMovie = m;
+  $("mPoster").src = m.poster;
+  $("mPoster").alt = m.title + " poster";
+  $("mTitle").textContent = m.title;
+  $("mMeta").textContent = `${m.year} | ${m.genre}`;
+  $("mRating").textContent = "\u2605 " + m.rating;
+  $("mDesc").textContent = m.description;
+  $("mCast").textContent = m.cast.join(", ");
+  updateWatchlistButton();
+  $("mWatch").hidden = !m.watch;
+  $("mDownload").hidden = !m.download;
+  $("mDownload").href = m.download || "#";
+  $("mWhatsapp").href = `https://wa.me/${WA}?text=` + encodeURIComponent(`Hi, I want this movie: ${m.title} (${m.year})`);
+  $("overlay").classList.add("open");
+  $("overlay").setAttribute("aria-hidden", "false");
+  document.body.style.overflow = "hidden"; // stop page scrolling behind the modal
+  $("closeModal").focus();
+}
+
+function closeModal() {
+  $("overlay").classList.remove("open");
+  $("overlay").setAttribute("aria-hidden", "true");
+  document.body.style.overflow = "";
+}
+
+/* ===== 6. EVENTS ===== */
+// One click listener for every card / top-list item (event delegation)
+document.addEventListener("click", e => {
+  const rm = e.target.closest("[data-rm]");
+  if (rm) {
+    if (rm.dataset.sure) { movies = movies.filter(x => x.id !== Number(rm.dataset.rm)); save(); renderAll(); }
+    else { rm.dataset.sure = 1; rm.textContent = "Sure?"; }
+    return;
+  }
+  const ed = e.target.closest("[data-ed]");
+  if (ed) { editMovie(ed.dataset.ed); return; }
+  if (e.target.closest(".dl")) return;
+  const item = e.target.closest("[data-id]");
+  if (item) openModal(movies.find(m => m.id === Number(item.dataset.id)));
+});
+// Keyboard: Enter on a focused card opens it, Escape closes the modal
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") { closePlayer(); closeAdmin(); closeModal(); }
+  if (e.key === "Enter" && e.target.matches("[data-id]")) e.target.click();
+});
+
+// Genre filter buttons
+$("genres").addEventListener("click", e => {
+  if (!e.target.matches(".filter-btn")) return;
+  activeGenre = e.target.dataset.genre;
+  renderFilters();
+  renderGrid();
+});
+
+// Live search: runs on every keystroke and jumps to the grid
+$("search").addEventListener("input", e => {
+  searchText = e.target.value.trim();
+  renderGrid();
+  if (searchText) $("movies").scrollIntoView({ behavior: "smooth" });
+});
+
+// Modal buttons
+$("closeModal").onclick = closeModal;
+$("overlay").addEventListener("click", e => { if (e.target === $("overlay")) closeModal(); });
+$("mTrailer").onclick = () => watchTrailer(currentMovie);
+$("mWatchlist").onclick = () => {
+  watchlist.has(currentMovie.id) ? watchlist.delete(currentMovie.id) : watchlist.add(currentMovie.id);
+  updateWatchlistButton();
+};
+
+// Mobile menu
+$("hamburger").onclick = () => $("navLinks").classList.toggle("open");
+$("navLinks").addEventListener("click", () => $("navLinks").classList.remove("open"));
+
+// Navbar turns solid after scrolling
+window.addEventListener("scroll", () => $("navbar").classList.toggle("scrolled", window.scrollY > 50));
+
+// Newsletter (demo only: no data is sent anywhere)
+$("newsForm").addEventListener("submit", e => {
+  e.preventDefault();
+  $("newsMsg").textContent = `Thanks! ${$("newsEmail").value} is subscribed.`;
+  $("newsForm").reset();
+});
+
+/* ===== 7. ONLINE PLAYER ===== */
+function openPlayer(m) {
+  const u = m.watch;
+  $("playerBox").innerHTML = /\.(mp4|webm|ogg)(\?|$)/i.test(u)
+    ? `<video src="${u}" controls autoplay playsinline></video>`
+    : `<iframe src="${u}" allowfullscreen allow="autoplay; fullscreen; picture-in-picture"></iframe>`;
+  $("playerTitle").textContent = m.title;
+  $("playerOverlay").classList.add("open");
+}
+function closePlayer() { $("playerBox").innerHTML = ""; $("playerOverlay").classList.remove("open"); }
+$("mWatch").onclick = () => openPlayer(currentMovie);
+$("closePlayer").onclick = closePlayer;
+
+/* ===== 8. ADMIN PANEL (add / edit / delete movies) ===== */
+let unlocked = false, editId = null;
+function renderAll() { renderHero(); renderTrending(); renderFilters(); renderGrid(); renderTop(); renderAdminList(); }
+function renderAdminList() {
+  $("genreOpts").innerHTML = genreList().filter(g => g !== "All").map(g => `<option value="${g}">`).join("");
+  $("adminList").innerHTML = movies.map(m => `<div class="admin-row"><span>${m.title} <small>(${m.year})${m.trending ? " · trending" : ""}${m.hero ? " · banner" : ""}</small></span>
+    <button class="btn btn-ghost btn-sm" data-edit="${m.id}">Edit</button>
+    <button class="btn btn-ghost btn-sm" data-del="${m.id}">Delete</button></div>`).join("") || "<p>No movies.</p>";
+}
+function clearForm() { editId = null; $("movieForm").reset(); $("formTitle").textContent = "Add Movie"; $("fSave").textContent = "Add Movie"; }
+function openAdmin() {
+  $("adminOverlay").classList.add("open");
+  $("adminLogin").hidden = unlocked; $("adminMain").hidden = !unlocked;
+  document.body.style.overflow = "hidden";
+}
+function closeAdmin() { $("adminOverlay").classList.remove("open"); document.body.style.overflow = ""; }
+
+$("adminLink").onclick = e => { e.preventDefault(); openAdmin(); };
+$("closeAdmin").onclick = closeAdmin;
+$("navAdmin").onclick = e => { e.preventDefault(); openAdmin(); };
+$("addMovieBtn").onclick = () => { clearForm(); openAdmin(); };
+function editMovie(id) { openAdmin(); $("adminList").querySelector(`[data-edit="${id}"]`).click(); }
+$("pinBtn").onclick = () => {
+  if ($("pin").value === ADMIN_PIN) { unlocked = true; document.body.classList.add("admin-on"); $("addMovieBtn").hidden = false; $("pin").value = ""; $("pinMsg").textContent = ""; openAdmin(); }
+  else $("pinMsg").textContent = "Wrong PIN";
+};
+$("pin").addEventListener("keydown", e => { if (e.key === "Enter") $("pinBtn").click(); });
+$("fCancel").onclick = clearForm;
+
+$("movieForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const title = $("fTitle").value.trim();
+  const data = {
+    title, year: +$("fYear").value, genre: $("fGenre").value.trim(), rating: +$("fRating").value || 0,
+    poster: $("fPoster").value.trim() || poster(encodeURIComponent(title)),
+    description: $("fDesc").value.trim(),
+    cast: $("fCast").value.split(",").map(s => s.trim()).filter(Boolean),
+    download: $("fDownload").value.trim(), watch: $("fWatch").value.trim(),
+    trending: $("fTrending").checked, hero: $("fHero").checked
+  };
+  if (data.hero) movies.forEach(m => m.hero = false);
+  if (editId) Object.assign(movies.find(m => m.id === editId), data);
+  else movies.unshift({ id: Date.now(), ...data });
+  save(); clearForm(); renderAll();
+});
+
+$("adminList").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.edit) {
+    const m = movies.find(x => x.id === Number(b.dataset.edit)); editId = m.id;
+    $("fTitle").value = m.title; $("fYear").value = m.year; $("fGenre").value = m.genre; $("fRating").value = m.rating;
+    $("fPoster").value = m.poster; $("fDesc").value = m.description; $("fCast").value = (m.cast || []).join(", ");
+    $("fDownload").value = m.download || ""; $("fWatch").value = m.watch || "";
+    $("fTrending").checked = !!m.trending; $("fHero").checked = !!m.hero;
+    $("formTitle").textContent = "Edit Movie"; $("fSave").textContent = "Save Changes";
+    $("formTitle").scrollIntoView({ behavior: "smooth" });
+  }
+  if (b.dataset.del) {
+    if (b.dataset.sure) { movies = movies.filter(x => x.id !== Number(b.dataset.del)); save(); renderAll(); }
+    else { b.dataset.sure = 1; b.textContent = "Sure?"; }
+  }
+});
+
+$("bExport").onclick = () => {
+  const j = JSON.stringify(movies); $("backup").value = j; $("backup").select();
+  if (navigator.clipboard) navigator.clipboard.writeText(j).catch(() => {});
+};
+$("bImport").onclick = () => {
+  try { const d = JSON.parse($("backup").value); if (!Array.isArray(d)) throw 0; movies = d; save(); renderAll(); }
+  catch (e) { $("backup").value = "Invalid JSON"; }
+};
+$("bReset").onclick = e => {
+  if (e.target.dataset.sure) { try { localStorage.removeItem(STORE); } catch (x) {} location.reload(); }
+  else { e.target.dataset.sure = 1; e.target.textContent = "Sure? Click again"; }
+};
+
+/* ===== 9. START THE APP ===== */
+renderAll();
+</script>
+</body>
+</html>
